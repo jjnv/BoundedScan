@@ -1,0 +1,14 @@
+version: 1
+allowed_protocols: [http, ssl, dns]
+allowed_methods: [GET, HEAD, OPTIONS]
+denied_tags: [dos, fuzz, bruteforce, headless, code, file, network]
+allowlist:
+  - boundedscan-missing-x-content-type-options
+  - boundedscan-public-debug-route
+  - boundedscan-reflected-xss-demo
+  - boundedscan-csrf-form-demo
+  - boundedscan-idor-demo
+controls:
+  follow_cross_origin_redirects: false
+  form_submission: false
+  state_changing_requests: false

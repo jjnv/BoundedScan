@@ -1,0 +1,26 @@
+id: boundedscan-csrf-form-demo
+
+info:
+  name: Form without CSRF token in the isolated demo target
+  author: boundedscan
+  severity: medium
+  description: The deterministic local fixture exposes a state-changing form without a CSRF token.
+  remediation: Require a session-bound CSRF token and validate Origin for state-changing requests.
+  tags: boundedscan,csrf,safe,demo
+
+http:
+  - method: GET
+    path:
+      - "{{RootURL}}/profile"
+    redirects: false
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: body
+        words:
+          - 'data-demo-vulnerability="csrf"'
+          - 'action="/profile/email"'
+      - type: word
+        part: header
+        words:
+          - "X-Demo-Vulnerability: csrf"

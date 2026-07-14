@@ -1,0 +1,21 @@
+id: boundedscan-missing-x-content-type-options
+
+info:
+  name: Missing X-Content-Type-Options
+  author: boundedscan
+  severity: low
+  description: The root response does not provide X-Content-Type-Options.
+  remediation: Add X-Content-Type-Options nosniff to browser-facing responses.
+  tags: boundedscan,headers,safe
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    redirects: false
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "X-Content-Type-Options"
+        negative: true

@@ -1,0 +1,25 @@
+id: boundedscan-idor-demo
+
+info:
+  name: Unauthenticated object reference in the isolated demo target
+  author: boundedscan
+  severity: medium
+  description: A synthetic invoice is returned without authentication or an ownership check by the local fixture.
+  remediation: Enforce authentication and object-level authorization for every resource request.
+  tags: boundedscan,idor,safe,demo
+
+http:
+  - method: GET
+    path:
+      - "{{RootURL}}/api/invoices/1001"
+    redirects: false
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: body
+        words:
+          - '"customer_email":"alpha@example.test"'
+      - type: word
+        part: header
+        words:
+          - "X-Demo-Vulnerability: idor"

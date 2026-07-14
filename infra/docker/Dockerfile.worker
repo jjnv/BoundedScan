@@ -1,0 +1,31 @@
+FROM golang:1.26-alpine AS tools
+ARG SUBFINDER_VERSION=v2.14.0
+ARG HTTPX_VERSION=v1.10.0
+ARG KATANA_VERSION=v1.6.1
+ARG NUCLEI_VERSION=v3.11.0
+RUN go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION} \
+ && go install github.com/projectdiscovery/httpx/cmd/httpx@${HTTPX_VERSION} \
+ && go install github.com/projectdiscovery/katana/cmd/katana@${KATANA_VERSION} \
+ && go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@${NUCLEI_VERSION}
+
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /app
+COPY apps/api/requirements.txt /app/requirements.txt
+RUN pip install --no-compile -r /app/requirements.txt
+COPY --from=tools /go/bin/subfinder /usr/local/bin/subfinder
+COPY --from=tools /go/bin/httpx /usr/local/bin/httpx
+COPY --from=tools /go/bin/katana /usr/local/bin/katana
+COPY --from=tools /go/bin/nuclei /usr/local/bin/nuclei
+COPY apps/api /app
+COPY packages /app/packages
+RUN groupadd --gid 10001 boundedscan \
+ && useradd --uid 10001 --gid boundedscan --create-home --home-dir /home/boundedscan --shell /usr/sbin/nologin boundedscan \
+ && mkdir -p /data/reports \
+ && chown -R boundedscan:boundedscan /data
+USER boundedscan
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 CMD ["celery", "-A", "app.tasks.celery_app", "inspect", "ping"]
+CMD ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]

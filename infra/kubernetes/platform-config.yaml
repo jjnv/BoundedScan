@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: boundedscan-platform-config
+  namespace: boundedscan
+data:
+  BOUNDEDSCAN_TASK_ALWAYS_EAGER: "false"
+  BOUNDEDSCAN_AUTH_ENABLED: "true"
+  BOUNDEDSCAN_DEMO_MODE: "false"
+  BOUNDEDSCAN_REPORT_DIR: "/data/reports"
+  BOUNDEDSCAN_NUCLEI_TEMPLATES_DIR: "/app/packages/scanner-adapters/nuclei-templates"
+  BOUNDEDSCAN_COOKIE_SECURE: "true"

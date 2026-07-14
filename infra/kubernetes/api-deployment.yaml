@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boundedscan-api
+  namespace: boundedscan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: boundedscan-api
+  template:
+    metadata:
+      labels:
+        app: boundedscan-api
+    spec:
+      containers:
+        - name: api
+          image: boundedscan-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: BOUNDEDSCAN_ALLOWED_ORIGINS
+              value: "https://boundedscan.example.com"
+          envFrom:
+            - configMapRef:
+                name: boundedscan-platform-config
+            - secretRef:
+                name: boundedscan-platform-secrets
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: "100m", memory: "192Mi"}
+            limits: {cpu: "1", memory: "768Mi"}
+          volumeMounts:
+            - name: reports
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: reports
+          persistentVolumeClaim:
+            claimName: boundedscan-reports
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boundedscan-api
+  namespace: boundedscan
+spec:
+  selector:
+    app: boundedscan-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

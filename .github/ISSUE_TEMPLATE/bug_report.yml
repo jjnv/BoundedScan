@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a reproducible non-security defect
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not report vulnerabilities here; follow SECURITY.md."
+  - type: input
+    id: version
+    attributes: {label: Version, placeholder: "0.1.0"}
+    validations: {required: true}
+  - type: textarea
+    id: description
+    attributes: {label: Description, description: "What happened and what did you expect?"}
+    validations: {required: true}
+  - type: textarea
+    id: reproduction
+    attributes: {label: Reproduction steps}
+    validations: {required: true}
+  - type: textarea
+    id: environment
+    attributes: {label: Environment, description: "OS, Docker, browser and relevant configuration without secrets."}

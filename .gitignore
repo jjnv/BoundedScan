@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+.next/
+.vite/
+playwright-report/
+test-results/
+
+# Environment
+.env
+.env.local
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local data
+data/
+*.sqlite
+*.db
+models/ollama/**/local-blobs/
+
+# Generated reports and previews
+output/
+tmp/

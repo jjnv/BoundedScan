@@ -1,0 +1,54 @@
+services:
+  api:
+    environment:
+      BOUNDEDSCAN_DEMO_MODE: "true"
+      BOUNDEDSCAN_AUTH_ENABLED: "true"
+      BOUNDEDSCAN_BOOTSTRAP_ADMIN_EMAIL: demo@boundedscan.local
+      BOUNDEDSCAN_BOOTSTRAP_ADMIN_PASSWORD: boundedscan-demo-2026!
+      BOUNDEDSCAN_INTEL_OFFLINE: "true"
+    networks: [control, scan]
+
+  worker:
+    environment:
+      BOUNDEDSCAN_DEMO_MODE: "true"
+      BOUNDEDSCAN_INTEL_OFFLINE: "true"
+    depends_on:
+      demo-web: {condition: service_healthy}
+      juice-shop: {condition: service_started}
+
+  demo-web:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.demo-web
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [scan]
+
+  juice-shop:
+    image: bkimminich/juice-shop:v20.1.1@sha256:cd58d79c5cb4d82f22fbaf616f9ff43bbd04ba630cd6b448a9ed99cf652fcebf
+    networks: [scan]
+
+  demo-preview:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    environment:
+      NGINX_ENTRYPOINT_QUIET_LOGS: "1"
+    volumes:
+      - ./infra/docker/nginx.demo.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8089:8088"
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      demo-web: {condition: service_healthy}
+      juice-shop: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8088/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [scan, preview]
+
+networks:
+  preview:

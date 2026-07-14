@@ -1,0 +1,148 @@
+name: boundedscan
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    environment:
+      BOUNDEDSCAN_OLLAMA_BASE_URL: ${BOUNDEDSCAN_OLLAMA_BASE_URL:-http://ollama:11434}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - boundedscan-data:/data
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [control]
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.worker
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    volumes:
+      - boundedscan-data:/data
+    depends_on:
+      api: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [control, scan]
+    security_opt: ["no-new-privileges:true"]
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    command: ["python", "-m", "app.scheduler"]
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    depends_on:
+      api: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [control]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      disable: true
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.dashboard
+    ports: ["127.0.0.1:5173:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [control]
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:16-alpine
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [control]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    ports: ["127.0.0.1:15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [control]
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [control]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [control]
+
+  ollama-init:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      BOUNDEDSCAN_OLLAMA_MODEL: ${BOUNDEDSCAN_OLLAMA_MODEL:-llama3.2:3b}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: 'ollama pull "$${BOUNDEDSCAN_OLLAMA_MODEL}"'
+    depends_on:
+      ollama: {condition: service_healthy}
+    restart: "no"
+    networks: [control]
+
+volumes:
+  postgres-data:
+  boundedscan-data:
+  ollama-data:
+
+networks:
+  control:
+  scan:
+    internal: true

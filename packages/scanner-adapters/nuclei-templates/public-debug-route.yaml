@@ -1,0 +1,20 @@
+id: boundedscan-public-debug-route
+
+info:
+  name: Public debug route
+  author: boundedscan
+  severity: medium
+  description: A debug route returns a successful response without an authentication challenge.
+  remediation: Disable debug routes or restrict them to an approved administrative network.
+  tags: boundedscan,exposure,safe
+
+http:
+  - method: HEAD
+    path:
+      - "{{BaseURL}}/debug"
+    redirects: false
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 204

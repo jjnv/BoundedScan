@@ -1,0 +1,25 @@
+id: boundedscan-reflected-xss-demo
+
+info:
+  name: Reflected input in the isolated demo target
+  author: boundedscan
+  severity: medium
+  description: A benign marker is reflected into an HTML response by the deterministic local fixture.
+  remediation: Apply contextual output encoding and a restrictive Content-Security-Policy.
+  tags: boundedscan,xss,safe,demo
+
+http:
+  - method: GET
+    path:
+      - "{{RootURL}}/search?q=BOUNDEDSCAN_XSS_MARKER"
+    redirects: false
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: body
+        words:
+          - "BOUNDEDSCAN_XSS_MARKER"
+      - type: word
+        part: header
+        words:
+          - "X-Demo-Vulnerability: reflected-xss"

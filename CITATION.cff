@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use BoundedScan, please cite it using this metadata."
+title: "BoundedScan"
+type: software
+version: 0.1.0
+date-released: 2026-07-11
+authors:
+  - family-names: "Navarro Villegas"
+    given-names: "Juan José"
+license: Apache-2.0
+abstract: "A self-hosted web attack surface management platform for authorized, bounded and evidence-based security workflows."
+keywords:
+  - attack-surface-management
+  - application-security
+  - cybersecurity
+  - fastapi
+  - react

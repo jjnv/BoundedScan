@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boundedscan-worker
+  namespace: boundedscan
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: boundedscan-worker}
+  template:
+    metadata:
+      labels: {app: boundedscan-worker}
+    spec:
+      containers:
+        - name: worker
+          image: boundedscan-worker:0.1.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef: {name: boundedscan-platform-config}
+            - secretRef: {name: boundedscan-platform-secrets}
+          resources:
+            requests: {cpu: "250m", memory: "256Mi"}
+            limits: {cpu: "2", memory: "1Gi"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - name: worker-data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: worker-data
+          persistentVolumeClaim:
+            claimName: boundedscan-reports
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boundedscan-scheduler
+  namespace: boundedscan
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: boundedscan-scheduler}
+  template:
+    metadata:
+      labels: {app: boundedscan-scheduler}
+    spec:
+      containers:
+        - name: scheduler
+          image: boundedscan-api:0.1.0
+          command: ["python", "-m", "app.scheduler"]
+          envFrom:
+            - configMapRef: {name: boundedscan-platform-config}
+            - secretRef: {name: boundedscan-platform-secrets}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: "50m", memory: "128Mi"}
+            limits: {cpu: "500m", memory: "384Mi"}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
