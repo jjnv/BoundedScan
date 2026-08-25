@@ -1,4 +1,4 @@
-FROM golang:1.26-alpine AS tools
+FROM golang:1.27-alpine AS tools
 ARG SUBFINDER_VERSION=v2.14.0
 ARG HTTPX_VERSION=v1.10.0
 ARG KATANA_VERSION=v1.6.1
